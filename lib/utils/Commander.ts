@@ -68,7 +68,8 @@ class Commander<Context extends ClientContext = { type: "default" }> {
       definition.lua,
       definition.numberOfKeys,
       this.options.keyPrefix,
-      definition.readOnly
+      definition.readOnly,
+      name
     );
     this.scriptsSet[name] = script;
     this[name] = generateScriptingFunction(name, name, script, "utf8");

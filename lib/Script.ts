@@ -4,19 +4,39 @@ import asCallback from "standard-as-callback";
 import { Callback } from "./types";
 export default class Script {
   private sha: string;
-  private Command: new (...args: any[]) => Command;
+  private Command: (new (...args: any[]) => Command) & {
+    transformArguments(args: any[]): any[];
+  };
 
   constructor(
     private lua: string,
     private numberOfKeys: number | null = null,
     private keyPrefix: string = "",
-    private readOnly: boolean = false
+    private readOnly: boolean = false,
+    name?: string
   ) {
     this.sha = createHash("sha1").update(lua).digest("hex");
 
     const sha = this.sha;
     const socketHasScriptLoaded = new WeakSet();
     this.Command = class CustomScriptCommand extends Command {
+      /**
+       * Apply the argument transformer registered under the script name to
+       * the caller's arguments, before the SHA and key count are added.
+       */
+      static transformArguments(args: any[]): any[] {
+        const transformer = name && Command._transformer.argument[name];
+        return transformer ? transformer(args) : args;
+      }
+
+      /**
+       * Use the script name when a reply transformer is registered under it,
+       * so one registered under EVAL/EVALSHA keeps working otherwise.
+       */
+      protected get transformerName(): string {
+        return name && Command._transformer.reply[name] ? name : this.name;
+      }
+
       toWritable(socket: object): string | Buffer {
         const origReject = this.reject;
         this.reject = (err) => {
@@ -40,6 +60,7 @@ export default class Script {
   }
 
   execute(container: any, args: any[], options: any, callback?: Callback) {
+    args = this.Command.transformArguments(args);
     if (typeof this.numberOfKeys === "number") {
       args.unshift(this.numberOfKeys);
     }

@@ -204,14 +204,14 @@ export default class Command implements Respondable {
     ],
   };
 
-  private static flagMap?: FlagMap;
-  private static _transformer: {
+  protected static _transformer: {
     argument: { [command: string]: ArgumentTransformer };
     reply: { [command: string]: ReplyTransformer };
   } = {
     argument: {},
     reply: {},
   };
+  private static flagMap?: FlagMap;
 
   /**
    * Check whether the command has the flag
@@ -529,6 +529,14 @@ export default class Command implements Respondable {
   }
 
   /**
+   * The name reply transformers are looked up by. A `defineCommand` script
+   * runs as EVAL/EVALSHA, so its command can report the script name instead.
+   */
+  protected get transformerName(): string {
+    return this.name;
+  }
+
+  /**
    * Convert buffer/buffer[] to string/string[],
    * and apply reply transformer.
    */
@@ -538,10 +546,10 @@ export default class Command implements Respondable {
     if (this.replyEncoding) {
       result = convertBufferToString(result, this.replyEncoding);
     }
-    let transformer = Command._transformer.reply[this.name];
+    let transformer = Command._transformer.reply[this.transformerName];
     if (!transformer) {
       const lowercaseTransformer =
-        Command._transformer.reply[this.name.toLowerCase()];
+        Command._transformer.reply[this.transformerName.toLowerCase()];
       if (caseInsensitiveReplyTransformers.has(lowercaseTransformer)) {
         transformer = lowercaseTransformer;
       }
