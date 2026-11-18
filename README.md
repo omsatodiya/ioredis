@@ -686,6 +686,10 @@ Redis.Command.setReplyTransformer("hgetall", (result) => {
 });
 ```
 
+Transformers registered under the name of a command defined with
+[`defineCommand()`](#lua-scripting) apply to that command too. Its argument transformer
+receives the arguments the command was called with, before the key count is added.
+
 There are built-in argument transformers for `hset`, `hmset`, `mset` & `msetnx` and
 a reply transformer for `hgetall`. Transformers for `hmset` and `hgetall` were mentioned
 above, `hset` uses the same one as `hmset`, and the transformer for `mset` and `msetnx`
