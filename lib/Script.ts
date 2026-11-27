@@ -30,6 +30,17 @@ export default class Script {
       }
 
       /**
+       * A transformer registered under the script name was already applied to
+       * the caller's arguments in `execute`, so skip one registered under
+       * EVAL/EVALSHA instead of applying both.
+       */
+      protected get argumentTransformer() {
+        return name && Command._transformer.argument[name]
+          ? undefined
+          : super.argumentTransformer;
+      }
+
+      /**
        * Use the script name when a reply transformer is registered under it,
        * so one registered under EVAL/EVALSHA keeps working otherwise.
        */

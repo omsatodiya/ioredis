@@ -537,6 +537,13 @@ export default class Command implements Respondable {
   }
 
   /**
+   * The argument transformer applied to `args` when the command is created.
+   */
+  protected get argumentTransformer(): ArgumentTransformer | undefined {
+    return Command._transformer.argument[this.name];
+  }
+
+  /**
    * Convert buffer/buffer[] to string/string[],
    * and apply reply transformer.
    */
@@ -720,7 +727,7 @@ export default class Command implements Respondable {
     const promise = new Promise((resolve, reject) => {
       if (!this.transformed) {
         this.transformed = true;
-        const transformer = Command._transformer.argument[this.name];
+        const transformer = this.argumentTransformer;
         if (transformer) {
           this.args = transformer(this.args);
         }

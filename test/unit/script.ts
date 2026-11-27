@@ -11,6 +11,7 @@ describe("Script", () => {
       delete transformers.argument.transformedScript;
       delete transformers.reply.transformedScript;
       delete transformers.reply.eval;
+      delete transformers.argument.evalsha;
     });
 
     it("applies the reply transformer", async () => {
@@ -130,6 +131,38 @@ describe("Script", () => {
 
       expect(await (redis as any).plainScript("a")).to.equal("raw");
       expect(received).to.eql(["a"]);
+      redis.disconnect();
+    });
+
+    it("prefers transformers registered under the script name over EVAL/EVALSHA", async () => {
+      let received: string[] = [];
+      new MockServer(30000, (argv) => {
+        if (argv[0] === "eval" || argv[0] === "evalsha") {
+          received = argv.slice(3);
+          return "raw";
+        }
+      });
+      const redis = new Redis(30000, { enableReadyCheck: false });
+      redis.defineCommand("transformedScript", {
+        numberOfKeys: 0,
+        lua: "return 'raw'",
+      });
+      Command.setArgumentTransformer("evalsha", (args) =>
+        args.map((arg) => `${arg}?`)
+      );
+      Command.setArgumentTransformer("transformedScript", (args) =>
+        args.map((arg) => `${arg}!`)
+      );
+      Command.setReplyTransformer("eval", (reply) => `eval:${reply}`);
+      Command.setReplyTransformer(
+        "transformedScript",
+        (reply) => `transformed:${reply}`
+      );
+
+      expect(await (redis as any).transformedScript("a")).to.equal(
+        "transformed:raw"
+      );
+      expect(received).to.eql(["a!"]);
       redis.disconnect();
     });
 
